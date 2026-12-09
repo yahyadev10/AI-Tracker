@@ -20,17 +20,10 @@ import java.util.List;
 @RequestMapping("/api/groups")
 @RequiredArgsConstructor
 @Slf4j
-@Tag(name = "Groups", description = "API de gestion des groupes d'activités")
-@CrossOrigin(origins = "*")
+@Tag(name = "Groups", description = "API de gestion des catégories d'activités")
 public class GroupController {
 
     private final GroupService groupService;
-
-    // ==========================================
-    // 🔴 SIMULATION ERREUR 500 - TEMPORAIRE POUR TEST
-    // Mettre à false pour désactiver la simulation
-    private static final boolean SIMULATE_ERROR_500 = false;
-    // ==========================================
 
     @Operation(summary = "Créer un nouveau groupe", description = "Crée un nouveau groupe d'activités")
     @ApiResponses(value = {
@@ -51,13 +44,6 @@ public class GroupController {
     @GetMapping
     public ResponseEntity<List<GroupDto>> getAllGroups(
             @Parameter(description = "Tri par priorité") @RequestParam(value = "sortByPriority", defaultValue = "false") boolean sortByPriority) {
-        // 🔴 SIMULATION ERREUR 500 - À ENLEVER APRÈS TEST
-        if (SIMULATE_ERROR_500) {
-            log.error("🔴 SIMULATION: Retour d'erreur 500 pour test retry logic sur /groups");
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-        // FIN SIMULATION 🔴
-
         List<GroupDto> groups = sortByPriority ?
             groupService.findAllByPriority() :
             groupService.findAllByName();
@@ -101,12 +87,8 @@ public class GroupController {
             @Parameter(description = "ID du groupe") @PathVariable Long id,
             @Valid @RequestBody GroupDto groupDto) {
         log.info("Mise à jour du groupe ID: {}", id);
-        try {
-            GroupDto updatedGroup = groupService.updateGroup(id, groupDto);
-            return ResponseEntity.ok(updatedGroup);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        }
+        GroupDto updatedGroup = groupService.updateGroup(id, groupDto);
+        return ResponseEntity.ok(updatedGroup);
     }
 
     @Operation(summary = "Supprimer un groupe", description = "Supprime un groupe par son ID")
@@ -119,14 +101,8 @@ public class GroupController {
     public ResponseEntity<Void> deleteGroup(
             @Parameter(description = "ID du groupe") @PathVariable Long id) {
         log.info("Suppression du groupe ID: {}", id);
-        try {
-            groupService.deleteGroup(id);
-            return ResponseEntity.noContent().build();
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
+        groupService.deleteGroup(id);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Récupérer les groupes avec statistiques sur une période", description = "Récupère tous les groupes avec leurs statistiques pour une période donnée")
@@ -135,13 +111,6 @@ public class GroupController {
     public ResponseEntity<List<GroupDto>> getGroupsWithStatsPeriod(
             @RequestParam(value = "startDate", required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
             @RequestParam(value = "endDate", required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate) {
-        // 🔴 SIMULATION ERREUR 500 - À ENLEVER APRÈS TEST
-        if (SIMULATE_ERROR_500) {
-            log.error("🔴 SIMULATION: Retour d'erreur 500 pour test retry logic sur /groups/stats");
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-        // FIN SIMULATION 🔴
-
         if (startDate != null && endDate != null) {
             return ResponseEntity.ok(groupService.getGroupsWithStatsPeriod(startDate, endDate));
         } else {

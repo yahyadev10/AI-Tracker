@@ -1,21 +1,23 @@
-# Build et run dans la même étape
-FROM maven:3.9.6-eclipse-temurin-17
+FROM maven:3.9.9-eclipse-temurin-17 AS build
 WORKDIR /app
 
-# Copier les fichiers de configuration Maven
-COPY pom.xml .
-COPY .mvn .mvn
-COPY mvnw .
-COPY mvnw.cmd .
-
-# Copier le code source
+COPY pom.xml ./
+RUN mvn -q -DskipTests dependency:go-offline
 COPY src ./src
+RUN mvn -q -DskipTests package
 
-# Build l'application
-RUN mvn clean package -DskipTests
+FROM eclipse-temurin:17-jre-jammy
+WORKDIR /app
 
-# Exposer le port
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system app \
+    && useradd --system --gid app --home-dir /app app
+
+COPY --from=build --chown=app:app /app/target/TaskTracker-0.0.1-SNAPSHOT.jar /app/app.jar
+
+USER app
 EXPOSE 8080
-
-# Lancer l'application
-CMD ["java", "-jar", "target/TaskTracker-0.0.1-SNAPSHOT.jar"]
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0"
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

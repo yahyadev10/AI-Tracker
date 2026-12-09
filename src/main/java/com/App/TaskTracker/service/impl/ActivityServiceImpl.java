@@ -46,6 +46,9 @@ public class ActivityServiceImpl implements ActivityService {
     @Override
     public List<ActivityDto> createActivitiesFromText(String text) {
         List<ActivityDto> activities = parseTextToActivities(text);
+        if (activities.isEmpty()) {
+            throw new IllegalArgumentException("Aucune activité valide trouvée. Utilisez par exemple : 90min Lecture ou 1h30 Réunion");
+        }
         return activities.stream()
                 .map(this::createActivity)
                 .collect(Collectors.toList());
@@ -60,11 +63,14 @@ public class ActivityServiceImpl implements ActivityService {
                 .orElseThrow(() -> new IllegalArgumentException("Groupe introuvable"));
 
         activity.setName(activityDto.getName());
+        if (activityDto.getRawText() != null) {
+            activity.setRawText(activityDto.getRawText());
+        }
+        activity.setNote(activityDto.getNote());
         activity.setDuration(activityDto.getDuration());
         activity.setGroup(group);
         activity.setIsPositive(activityDto.getIsPositive());
         activity.setPriority(activityDto.getPriority());
-        // Mettre à jour la date si elle est fournie
         if (activityDto.getDate() != null) {
             activity.setDate(activityDto.getDate());
         }
@@ -74,7 +80,9 @@ public class ActivityServiceImpl implements ActivityService {
 
     @Override
     public void deleteActivity(Long id) {
-        activityRepository.deleteById(id);
+        Activity activity = activityRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Activité introuvable"));
+        activityRepository.delete(activity);
     }
 
     @Override
@@ -170,7 +178,7 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional(readOnly = true)
     public StatsDto getWeekStats() {
         LocalDate endDate = LocalDate.now();
-        LocalDate startDate = endDate.minusDays(7);
+        LocalDate startDate = endDate.minusDays(6);
         return getGlobalStats(startDate, endDate);
     }
 
@@ -178,39 +186,51 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional(readOnly = true)
     public StatsDto getMonthStats() {
         LocalDate endDate = LocalDate.now();
-        LocalDate startDate = endDate.minusDays(30);
+        LocalDate startDate = endDate.minusDays(29);
         return getGlobalStats(startDate, endDate);
     }
 
     @Override
     public List<ActivityDto> parseTextToActivities(String text) {
-        // Implémentation simplifiée du parsing
         List<ActivityDto> activities = new ArrayList<>();
-        String[] lines = text.split("\n");
+        Group defaultGroup = groupRepository.findByNameIgnoreCase("Divers")
+                .orElseGet(() -> groupRepository.findAllByOrderByNameAsc().stream()
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("Créez d'abord une catégorie")));
 
-        Group defaultGroup = groupRepository.findByNameIgnoreCase("Personnel")
-                .orElse(groupRepository.findAll().get(0));
+        java.util.regex.Pattern durationPattern = java.util.regex.Pattern.compile(
+                "^\\s*(?:(\\d+(?:[.,]\\d+)?)\\s*h(?:\\s*(\\d{1,2})\\s*(?:min|m)?)?|(\\d+)\\s*(?:min|m))\\s*(?:[-:–]\\s*)?(.+?)\\s*$",
+                java.util.regex.Pattern.CASE_INSENSITIVE);
 
-        for (String line : lines) {
-            if (line.trim().isEmpty() || !line.contains("min")) continue;
-
-            try {
-                String[] parts = line.split(" ");
-                int duration = Integer.parseInt(parts[0].replace("min", ""));
-                String name = line.substring(line.indexOf(" ") + 1);
-
-                activities.add(ActivityDto.builder()
-                        .name(name)
-                        .rawText(line)
-                        .duration(duration)
-                        .date(LocalDate.now())
-                        .isPositive(true)
-                        .priority(0.5)
-                        .groupId(defaultGroup.getId())
-                        .build());
-            } catch (Exception e) {
-                log.warn("Erreur parsing ligne: {}", line);
+        for (String line : text.split("\\R")) {
+            if (line.isBlank()) {
+                continue;
             }
+
+            java.util.regex.Matcher matcher = durationPattern.matcher(line);
+            if (!matcher.matches()) {
+                log.warn("Ligne d'import ignorée: durée ou nom manquant");
+                continue;
+            }
+
+            int duration = matcher.group(3) != null
+                    ? Integer.parseInt(matcher.group(3))
+                    : (int) Math.round(Double.parseDouble(matcher.group(1).replace(',', '.')) * 60)
+                        + (matcher.group(2) != null ? Integer.parseInt(matcher.group(2)) : 0);
+
+            if (duration < 1) {
+                continue;
+            }
+
+            activities.add(ActivityDto.builder()
+                    .name(matcher.group(4))
+                    .rawText(line)
+                    .duration(duration)
+                    .date(LocalDate.now())
+                    .isPositive(true)
+                    .priority(1.0)
+                    .groupId(defaultGroup.getId())
+                    .build());
         }
 
         return activities;

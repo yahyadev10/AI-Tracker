@@ -31,7 +31,7 @@ public class ActivityDto {
     @Schema(description = "Texte brut de l'activité", example = "2h développement web")
     private String rawText;
 
-    @Schema(description = "Note/Commentaire personnel sur l'activité", example = "Très productif aujourd'hui")
+    @Schema(description = "Note facultative sur l'activité", example = "Session terminée")
     private String note;
 
     @NotNull(message = "La durée est obligatoire")
@@ -52,7 +52,7 @@ public class ActivityDto {
     @NotNull(message = "La priorité est obligatoire")
     @Min(value = 0, message = "La priorité doit être entre 0 et 2")
     @Max(value = 2, message = "La priorité doit être entre 0 et 2")
-    @Schema(description = "Taux/Priorité de l'activité (0-2) - Peut dépasser 1 selon système SDR", example = "1.25", required = true)
+    @Schema(description = "Importance de l'activité : 0 = faible, 1 = normale, 2 = élevée", example = "1", required = true)
     private Double priority;
 
     @NotNull(message = "Le groupe est obligatoire")

@@ -49,6 +49,13 @@ application-local.properties
 application-secrets.properties
 *.log
 
+# Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+npm-debug.log*
+
 # Operating system
 .DS_Store
-Thumbs.db
+Thumbs.dbfrontend/tsconfig.tsbuildinfo

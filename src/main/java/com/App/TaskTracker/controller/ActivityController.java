@@ -24,16 +24,9 @@ import java.util.List;
 @RequiredArgsConstructor
 @Slf4j
 @Tag(name = "Activities", description = "API de gestion des activités")
-@CrossOrigin(origins = "*")
 public class ActivityController {
 
     private final ActivityService activityService;
-
-    // ==========================================
-    // 🔴 SIMULATION ERREUR 500 - TEMPORAIRE POUR TEST
-    // Mettre à false pour désactiver la simulation
-    private static final boolean SIMULATE_ERROR_500 = false;
-    // ==========================================
 
     @Operation(summary = "Créer une nouvelle activité")
     @PostMapping
@@ -54,13 +47,6 @@ public class ActivityController {
     @Operation(summary = "Lister toutes les activités")
     @GetMapping
     public ResponseEntity<List<ActivityDto>> getAllActivities() {
-        // 🔴 SIMULATION ERREUR 500 - À ENLEVER APRÈS TEST
-        if (SIMULATE_ERROR_500) {
-            log.error("🔴 SIMULATION: Retour d'erreur 500 pour test retry logic");
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-        // FIN SIMULATION 🔴
-
         List<ActivityDto> activities = activityService.findAll();
         return ResponseEntity.ok(activities);
     }
@@ -217,13 +203,6 @@ public class ActivityController {
             @Parameter(description = "ID du groupe (optionnel)") @RequestParam(required = false) Long groupId,
             @Parameter(description = "Type d'activité (optionnel): true=positive, false=negative") @RequestParam(required = false) Boolean isPositive,
             @Parameter(description = "Limite de résultats (défaut: 100)") @RequestParam(defaultValue = "100") int limit) {
-
-        // 🔴 SIMULATION ERREUR 500 - À ENLEVER APRÈS TEST
-        if (SIMULATE_ERROR_500) {
-            log.error("🔴 SIMULATION: Retour d'erreur 500 pour test retry logic sur /history");
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-        // FIN SIMULATION 🔴
 
         log.info("Récupération de l'historique: {} à {}, groupId={}, isPositive={}, limit={}",
                 startDate, endDate, groupId, isPositive, limit);

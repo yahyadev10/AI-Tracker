@@ -165,18 +165,16 @@ public class GroupServiceImpl implements GroupService {
     @PostConstruct
     public void createDefaultGroups() {
         if (groupRepository.count() == 0) {
-            log.info("Création des groupes par défaut");
+            log.info("Création des catégories génériques par défaut");
 
-            createDefaultGroup("Travail", "#8B5CF6", 1.0);
-            createDefaultGroup("Religion", "#10B981", 1.0);
-            createDefaultGroup("Sport", "#F59E0B", 0.8);
-            createDefaultGroup("Famille", "#EF4444", 1.0);
-            createDefaultGroup("Personnel", "#06B6D4", 0.6);
-            createDefaultGroup("Apprentissage", "#8B5CF6", 1.0);
-            createDefaultGroup("Loisirs", "#6B7280", 0.3);
-            createDefaultGroup("Santé", "#10B981", 0.9);
+            createDefaultGroup("Travail", "#6366F1", 0.5);
+            createDefaultGroup("Études", "#8B5CF6", 0.5);
+            createDefaultGroup("Personnel", "#06B6D4", 0.5);
+            createDefaultGroup("Santé", "#10B981", 0.5);
+            createDefaultGroup("Loisirs", "#F59E0B", 0.5);
+            createDefaultGroup("Divers", "#64748B", 0.5);
 
-            log.info("Groupes par défaut créés avec succès");
+            log.info("Catégories par défaut créées avec succès");
         }
     }
 
